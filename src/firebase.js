@@ -13,7 +13,7 @@ function readLocalHistory() {
   }
 }
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -69,7 +69,7 @@ export async function saveCafeChoice(payload) {
         },
       }),
     },
-    5000,
+    15000,
   );
 
   if (!res.ok) {
@@ -89,7 +89,7 @@ export async function getCafeChoices() {
     const res = await fetchWithTimeout(
       `${FIRESTORE_COLLECTION_URL}?pageSize=100`,
       { method: 'GET' },
-      5000,
+      15000,
     );
     if (res.ok) {
       const json = await res.json();
