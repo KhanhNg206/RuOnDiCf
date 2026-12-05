@@ -173,9 +173,8 @@ export default function App() {
   const [selectedCafeId, setSelectedCafeId] = useState(null); // cafe.id | 'custom'
   const [customName, setCustomName] = useState('');
   const [note, setNote] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [firestoreSaved, setFirestoreSaved] = useState(true);
+  const [syncStatus, setSyncStatus] = useState('synced'); // 'syncing' | 'synced' | 'error'
 
   // Password gate & history state
   const [passwordInput, setPasswordInput] = useState('');
@@ -247,18 +246,19 @@ export default function App() {
           note: note.trim(),
         };
 
-    setIsSubmitting(true);
-    try {
-      await saveCafeChoice(payload);
-      setFirestoreSaved(true);
-      setStep('done');
-    } catch (err) {
-      console.error('Firestore save error:', err);
-      setFirestoreSaved(false);
-      setStep('done');
-    } finally {
-      setIsSubmitting(false);
-    }
+    setErrorMsg('');
+    setSyncStatus('syncing');
+    setStep('done');
+
+    // Gửi lên Firestore chạy ngầm để người dùng chuyển màn hình ngay lập tức (0ms)
+    saveCafeChoice(payload)
+      .then(() => {
+        setSyncStatus('synced');
+      })
+      .catch((err) => {
+        console.error('Firestore save error:', err);
+        setSyncStatus('error');
+      });
   };
 
   if (step === 'envelope') {
@@ -507,12 +507,19 @@ export default function App() {
             </p>
 
             <div>
-              {firestoreSaved ? (
+              {syncStatus === 'syncing' && (
+                <div className="sync-note">
+                  <Loader2 size={15} className="spin" />
+                  <span>Đang đồng bộ lên hệ thống...</span>
+                </div>
+              )}
+              {syncStatus === 'synced' && (
                 <div className="sync-note">
                   <Sparkles size={15} />
                   <span>Đã gửi lựa chọn thành công!</span>
                 </div>
-              ) : (
+              )}
+              {syncStatus === 'error' && (
                 <div className="sync-note sync-note--warn">
                   <span>
                     Lưu ý: Chưa đồng bộ được lên Firestore (kiểm tra Rules/kết nối), nhưng đã lưu tạm trên máy.
@@ -674,20 +681,10 @@ export default function App() {
             <button
               type="submit"
               className="btn-primary"
-              disabled={isSubmitting}
               style={{ minWidth: 260 }}
             >
-              {isSubmitting ? (
-                <>
-                  <Loader2 size={18} className="spin" />
-                  <span>Đang gửi...</span>
-                </>
-              ) : (
-                <>
-                  <Send size={18} />
-                  <span>Gửi lựa chọn cho Khanh Ng</span>
-                </>
-              )}
+              <Send size={18} />
+              <span>Gửi lựa chọn cho Khanh Ng</span>
             </button>
           </div>
         </form>
